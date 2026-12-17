@@ -110,6 +110,7 @@ services:
     restart: unless-stopped
     environment:
       - CRAWL4AI_LOG_LEVEL=${CRAWL4AI_LOG_LEVEL:-INFO}
+      - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:?Set CRAWL4AI_API_TOKEN in .env to a random token (openssl rand -hex 32)}
     networks: [hdsearchnet]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:11235/health"]

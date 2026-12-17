@@ -349,8 +349,15 @@ async function main() {
     try {
       // --- INPUT ---
       const up = await upload(threadId, c.name, c.mime, c.body);
-      if (up.status !== 202 || !up.json.fileId) throw new Error(`upload ${up.status} ${JSON.stringify(up.json).slice(0, 120)}`);
-      const fileId = up.json.fileId as string;
+      if (
+        up.status !== 202 ||
+        typeof up.json !== 'object' ||
+        up.json === null ||
+        !('fileId' in up.json) ||
+        typeof up.json.fileId !== 'string' ||
+        !up.json.fileId
+      ) throw new Error(`upload ${up.status} ${JSON.stringify(up.json).slice(0, 120)}`);
+      const fileId = up.json.fileId;
       const st = await waitReady(fileId);
       if (st.status !== 'ready') throw new Error(`not ready: ${st.status} ${st.error || ''}`);
       if (!(st.chunksIndexed > 0)) throw new Error(`0 chunks indexed (degraded=${st.degraded})`);
