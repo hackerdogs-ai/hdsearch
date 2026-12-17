@@ -1,8 +1,8 @@
-// Crawl4AI (unclecode/crawl4ai) — self-hosted LLM-friendly crawler. Free, no key
-// → highest crawl priority. Renders JS, returns clean markdown + media. Talks to
+// Crawl4AI (unclecode/crawl4ai) — free self-hosted LLM-friendly crawler with
+// highest crawl priority. Renders JS, returns clean markdown + media. Talks to
 // the crawl4ai REST server (default :11235).
 import { env } from '../../env.js';
-import { httpJson } from '../../http.js';
+import { httpJson, ProviderError } from '../../http.js';
 import type { CrawlProvider, ProviderContext } from '../types.js';
 import type { CrawlRequest, CrawlResult } from '../../types.js';
 
@@ -24,7 +24,10 @@ export const crawl4ai: CrawlProvider = {
     const data = await httpJson<any>(`${env.crawl4aiUrl.replace(/\/$/, '')}/crawl`, {
       provider: 'crawl4ai',
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(env.crawl4aiApiToken ? { authorization: `Bearer ${env.crawl4aiApiToken}` } : {}),
+      },
       // capturing a screenshot/PDF needs a full render — give it more headroom.
       timeoutMs: req.timeoutMs ?? (wantShot || wantPdf ? 45000 : undefined),
       body: JSON.stringify({
@@ -42,6 +45,9 @@ export const crawl4ai: CrawlProvider = {
     // crawl4ai returns { results: [ { markdown, html, links, media, metadata, status_code, screenshot, pdf } ] }
     // screenshot is base64 PNG; pdf is base64 bytes.
     const r = data.results?.[0] || data;
+    if (data.success === false || r.success === false) {
+      throw new ProviderError('crawl4ai', r.error_message || data.error_message || 'crawl failed', r.status_code || undefined);
+    }
     const md = typeof r.markdown === 'string' ? r.markdown : r.markdown?.raw_markdown;
     return {
       url: req.url,

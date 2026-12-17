@@ -58,6 +58,8 @@ always run `docker compose` directly.
 **Full — everything in one command (recommended to start):**
 ```bash
 git clone https://github.com/hackerdogs-ai/hdsearch.git && cd hdsearch
+cp .env.example .env
+# Set CRAWL4AI_API_TOKEN in .env to the output of: openssl rand -hex 32
 docker compose -f docker-compose-full.yml up -d
 open http://localhost:3000                          # first run → setup wizard, then admin account
 # stop:  docker compose -f docker-compose-full.yml down
@@ -105,8 +107,35 @@ that connects HD-Search to its infrastructure:
 - Change endpoints later at **System Admin → Infrastructure** (admin-only).
   Infrastructure changes take effect after `docker restart hds-api`.
 
-That's the whole setup. **There are no secrets to configure** — the app
-auto-generates its crypto secrets on first boot.
+The app auto-generates its crypto secrets on first boot. The bundled crawler
+requires the locally generated token configured above.
+
+### Crawl4AI authentication
+
+Crawl4AI 0.9+ requires an operator-generated API token. Without it, the container
+binds only to its own loopback interface and rejects crawl requests, even when
+`/health` is healthy. This is free; no Crawl4AI account or paid API key is needed.
+
+Set `CRAWL4AI_API_TOKEN` in the root `.env` to a random value from
+`openssl rand -hex 32`. The full/split Compose stacks pass the same value to the
+crawler server and HDSearch client. Bundled infra refuses to start with a missing
+or empty token; it never disables authentication. The crawler stays private on
+`hdsearchnet` with no published host port. Use the same env file for both halves
+of a split deployment.
+
+For an external crawler, set `HDSEARCH_CRAWL4AI_URL` and
+`HDSEARCH_CRAWL4AI_API_TOKEN` to its endpoint and token. The client sends
+`Authorization: Bearer <token>`; `CRAWL4AI_API_TOKEN` is its fallback. For terminal
+development, put the client settings in `api/.env`. Only older/external servers
+that intentionally do not require authentication may leave the client token unset
+(no Authorization header is sent). Restart/recreate the API after changing a
+token and recreate the bundled crawler too when rotating its token. Keep env files
+private and never commit real tokens.
+
+After upgrading an existing deployment, build/pull an HDSearch API image containing
+this support, configure the token, and recreate `hds-api` and `hds-crawl4ai`.
+Verify a real `/v1/crawl` request with `"engine":"crawl4ai","noCache":true`;
+a TCP probe or `/health` alone does not verify authentication.
 
 ### Accounts
 

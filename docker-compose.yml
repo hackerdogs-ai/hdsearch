@@ -37,6 +37,7 @@ services:
       - HDSEARCH_SEARXNG_URL=http://hd-searxng:8080
       # reuse the already-running shared containers on hdnet
       - HDSEARCH_CRAWL4AI_URL=${HDSEARCH_CRAWL4AI_URL:-http://hackerdogs-crawl4ai:11235}
+      - CRAWL4AI_API_TOKEN=${HDSEARCH_CRAWL4AI_API_TOKEN:-${CRAWL4AI_API_TOKEN:-}}
       - HDSEARCH_BROWSERLESS_URL=${HDSEARCH_BROWSERLESS_URL:-http://hackerdogs-browserless:3000}
       # Maps geocoder (the `maps` modality). Empty → public Photon (works out of the
       # box). To self-host, start the `maps` profile (below) and set this to
